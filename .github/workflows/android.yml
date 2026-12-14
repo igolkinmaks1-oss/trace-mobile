@@ -2,37 +2,36 @@ name: Android Debug Build
 
 on:
   push:
-  workflow_dispatch:
-
-permissions:
-  contents: read
+    workflow_dispatch:
+permissions: # Declare the types of permissions that the workflow can request 
+  contents: read # Allow the workflow to read the repository contents
 
 jobs:
   build:
-    name: Build TRACE debug APK
-    runs-on: ubuntu-latest
+    name: Build TRACE debug APK # Name of the job
+    runs-on: ubuntu-latest # Operating system to run the job on
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout repository # Step to checkout the repository
+        uses: actions/checkout@v4 # Use the checkout action to get the code
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up JDK 17 # Step to set up Java Development Kit (JDK) version 17
+        uses: actions/setup-java@v4 # Use the setup-java action
         with:
-          distribution: temurin
-          java-version: '17'
+          distribution: temurin # Specify the distribution of the JDK (e.g., temurin)
+          java-version: '17' # Specify the Java version to set up
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Set up Android SDK # Step to set up the Android SDK
+        uses: android-actions/setup-android@v3 # Use the setup-android action
         with:
-          packages: platform-tools
+          packages: platform-tools # Specify the Android SDK packages to install
 
-      - name: Install Android SDK packages
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Install Android SDK packages # Step to install specific Android SDK packages
+        run: | # Run a script to install packages
+          yes | sdkmanager --licenses # Accept all SDK licenses automatically
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' # Install Android 35 platform and build tools 35.0.0
 
-      - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle 8.9 # Step to set up Gradle version 8.9
+        uses: gradle/actions/setup-gradle@v4 # Use the setup-gradle action
         with:
           gradle-version: '8.9'
 
@@ -43,7 +42,7 @@ jobs:
         run: |
           python3 -c "
           import pathlib
-          replacements = {'&lt;': '&', '&gt;': '>', '&amp;': '&', '&quot;': '\"', '&#39;': \"'\"}
+          replacements = {chr(38) + 'lt;': chr(60), chr(38) + 'gt;': chr(62), chr(38) + 'amp;': chr(38), chr(38) + 'quot;': chr(34), chr(38) + '#39;': chr(39)}
           for pattern in ['*.xml', '*.kt']:
               for f in pathlib.Path('app/src').rglob(pattern):
                   content = f.read_text()
