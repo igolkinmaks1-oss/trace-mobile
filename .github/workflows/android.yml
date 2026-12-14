@@ -23,6 +23,7 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
           yes | sdkmanager --licenses
           sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
 
