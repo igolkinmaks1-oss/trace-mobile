@@ -427,15 +427,15 @@ class MainActivity : AppCompatActivity() {
             view.setMultiTouchControls(true)
             view.isTilesScaledToDpi = true
             view.controller.setZoom(16.0)
-            view.overlays.add(buildPathOverlay())
+            view.overlays.add(buildPathOverlay(view))
             view
         } catch (error: Exception) {
             null
         }
     }
 
-    private fun buildPathOverlay(): Polyline {
-        val line = Polyline(this)
+    private fun buildPathOverlay(map: MapView): Polyline {
+        val line = Polyline(map)
         line.outlinePaint.color = 0xFF4FA3FF.toInt()
         line.outlinePaint.strokeWidth = dp(6).toFloat()
         line.outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
