@@ -312,9 +312,15 @@ class MainActivity : AppCompatActivity() {
     private fun configureOsmdroid() {
         try {
             val configuration = Configuration.getInstance()
-            configuration.userAgentValue = packageName
-            configuration.osmdroidBasePath = File(cacheDir, "osmdroid")
-            configuration.osmdroidTileCache = File(cacheDir, "osmdroid-tiles")
+            configuration.load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
+            configuration.userAgentValue = applicationContext.packageName
+            val baseDir = getExternalFilesDir(null) ?: filesDir
+            val basePath = File(baseDir, "osmdroid")
+            val tilePath = File(baseDir, "osmdroid/tiles")
+            basePath.mkdirs()
+            tilePath.mkdirs()
+            configuration.osmdroidBasePath = basePath
+            configuration.osmdroidTileCache = tilePath
         } catch (error: Exception) {
             Toast.makeText(this, "Map storage is unavailable", Toast.LENGTH_SHORT).show()
         }
@@ -350,7 +356,7 @@ class MainActivity : AppCompatActivity() {
         statsRow.addView(buildStatCard("DURATION", durationView), weightedParams())
         root.addView(statsRow, verticalParams())
 
-        root.addView(buildMapFrame(), fillParams())
+        root.addView(buildMapFrame(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(300)))
 
         val status = TextView(this)
         status.setTextColor(TraceUi.COLOR_TEXT_MUTED)
@@ -359,7 +365,7 @@ class MainActivity : AppCompatActivity() {
         statusView = status
         root.addView(status, verticalParams())
 
-        root.addView(buildButtons(), horizontalParams())
+        root.addView(buildButtons(), verticalParams())
 
         val scroll = ScrollView(this)
         historyView = LinearLayout(this)
@@ -424,10 +430,41 @@ class MainActivity : AppCompatActivity() {
         return try {
             val view = MapView(this)
             view.setTileSource(TileSourceFactory.MAPNIK)
+            view.setUseDataConnection(true)
+            view.setBuiltInZoomControls(true)
             view.setMultiTouchControls(true)
             view.isTilesScaledToDpi = true
-            view.controller.setZoom(16.0)
+            view.controller.setZoom(13.5)
+
+            var center: GeoPoint? = null
+            if (points.isNotEmpty()) {
+                val last = points[points.size - 1]
+                center = GeoPoint(last.latitude, last.longitude)
+            } else {
+                try {
+                    if (hasLocationPermissions()) {
+                        val manager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                        if (manager != null) {
+                            val gps = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                            val network = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                            val best = when {
+                                gps != null &amp;&amp; network != null -&gt; if (gps.time &gt;= network.time) gps else network
+                                gps != null -&gt; gps
+                                else -&gt; network
+                            }
+                            if (best != null) {
+                                center = GeoPoint(best.latitude, best.longitude)
+                            }
+                        }
+                    }
+                } catch (_: Exception) { }
+                if (center == null) {
+                    center = GeoPoint(60.1699, 24.9384)
+                }
+            }
+            view.controller.setCenter(center)
             view.overlays.add(buildPathOverlay(view))
+            view.invalidate()
             view
         } catch (error: Exception) {
             null
@@ -444,32 +481,68 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildButtons(): View {
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
+        val column = LinearLayout(this)
+        column.orientation = LinearLayout.VERTICAL
+
+        val row1 = LinearLayout(this)
+        row1.orientation = LinearLayout.HORIZONTAL
 
         startButton = MaterialButton(this)
-        startButton.text = "Start tracking"
+        startButton.text = "Start"
         startButton.setTextColor(0xFF06120C.toInt())
         startButton.setBackgroundColor(TraceUi.COLOR_ACCENT)
         startButton.setOnClickListener { onToggleTracking() }
-        row.addView(startButton, weightedParams())
+        row1.addView(startButton, weightedParams())
 
         stopButton = MaterialButton(this)
         stopButton.text = "Stop"
         stopButton.setOnClickListener { onToggleTracking() }
-        row.addView(stopButton, spacedParams())
+        row1.addView(stopButton, spacedParams())
+        column.addView(row1, verticalParams())
+
+        val row2 = LinearLayout(this)
+        row2.orientation = LinearLayout.HORIZONTAL
+
+        val locationButton = MaterialButton(this)
+        locationButton.text = "Locate"
+        locationButton.setOnClickListener {
+            if (!hasLocationPermissions()) {
+                requestRuntimePermissions()
+            } else {
+                try {
+                    val manager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                    var best: Location? = null
+                    if (manager != null) {
+                        val gps = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                        val network = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                        best = when {
+                            gps != null &amp;&amp; network != null -&gt; if (gps.time &gt;= network.time) gps else network
+                            gps != null -&gt; gps
+                            else -&gt; network
+                        }
+                    }
+                    if (best != null) {
+                        mapView?.controller?.setCenter(GeoPoint(best.latitude, best.longitude))
+                        mapView?.controller?.setZoom(17.0)
+                        mapView?.invalidate()
+                        statusView?.text = "Centered on last known fix"
+                    } else {
+                        statusView?.text = "No recent location fix available"
+                    }
+                } catch (_: Exception) {
+                    statusView?.text = "Could not get location"
+                }
+            }
+        }
+        row2.addView(locationButton, weightedParams())
 
         val exportButton = MaterialButton(this)
-        exportButton.text = "Export GPX"
+        exportButton.text = "Export"
         exportButton.setOnClickListener { exportCurrentTrack() }
-        row.addView(exportButton, spacedParams())
+        row2.addView(exportButton, spacedParams())
+        column.addView(row2, verticalParams())
 
-        val historyButton = MaterialButton(this)
-        historyButton.text = "History"
-        historyButton.setOnClickListener { renderHistory() }
-        row.addView(historyButton, spacedParams())
-
-        return row
+        return column
     }
 
     private fun onToggleTracking() {
@@ -659,15 +732,15 @@ class MainActivity : AppCompatActivity() {
     private fun exportCurrentTrack() {
         val current = TrackRepository.loadPoints(this)
         if (current.isEmpty()) {
-            Toast.makeText(this, "Nothing to export yet", Toast.LENGTH_SHORT).show()
+ Toast.makeText(this, "Nothing to export yet", Toast.LENGTH_SHORT).show()
             return
         }
         val name = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val path = GpxWriter.export(this, current, "TRACE " + name)
         if (path == null) {
-            Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "GPX saved to " + path, Toast.LENGTH_LONG).show()
+ Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show()
+ } else {
+ Toast.makeText(this, "GPX saved to " + path, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -681,19 +754,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun fillParams(): LinearLayout.LayoutParams {
         val params = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        params.setMargins(0, dp(12), 0, 0)
+ params.setMargins(0, dp(12), 0, 0)
         return params
     }
 
     private fun verticalParams(): LinearLayout.LayoutParams {
         val params = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        params.setMargins(0, dp(12), 0, 0)
+ params.setMargins(0, dp(12), 0, 0)
         return params
     }
 
     private fun horizontalParams(): LinearLayout.LayoutParams {
         val params = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        params.setMargins(0, dp(12), 0, 0)
+ params.setMargins(0, dp(12), 0, 0)
         return params
     }
 
@@ -703,7 +776,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun spacedParams(): LinearLayout.LayoutParams {
         val params = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        params.setMargins(dp(8), 0, 0, 0)
+ params.setMargins(dp(8), 0, 0, 0)
         return params
     }
 
