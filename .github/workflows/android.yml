@@ -2,8 +2,9 @@ name: Android Debug Build
 
 on:
   push:
-    workflow_dispatch:
-permissions: # Declare the types of permissions that the workflow can request 
+    branches: [main]
+  workflow_dispatch:
+permissions: # Declare the types of permissions that the workflow can request
   contents: read # Allow the workflow to read the repository contents
 
 jobs:
