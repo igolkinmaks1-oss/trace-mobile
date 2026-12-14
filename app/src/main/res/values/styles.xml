@@ -1,0 +1,20 @@
+&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;resources&gt;
+
+    &lt;style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar"&gt;
+        &lt;item name="colorPrimary"&gt;#42D6A4&lt;/item&gt;
+        &lt;item name="colorPrimaryVariant"&gt;#2FB98D&lt;/item&gt;
+        &lt;item name="colorOnPrimary"&gt;#08110D&lt;/item&gt;
+        &lt;item name="colorSecondary"&gt;#42D6A4&lt;/item&gt;
+        &lt;item name="colorSecondaryVariant"&gt;#2FB98D&lt;/item&gt;
+        &lt;item name="colorOnSecondary"&gt;#08110D&lt;/item&gt;
+        &lt;item name="colorAccent"&gt;#42D6A4&lt;/item&gt;
+        &lt;item name="android:colorAccent"&gt;#42D6A4&lt;/item&gt;
+        &lt;item name="android:windowBackground"&gt;#0B0F14&lt;/item&gt;
+        &lt;item name="android:statusBarColor"&gt;#0B0F14&lt;/item&gt;
+        &lt;item name="android:navigationBarColor"&gt;#0B0F14&lt;/item&gt;
+        &lt;item name="android:textColorPrimary"&gt;#F2F5F7&lt;/item&gt;
+        &lt;item name="android:textColorSecondary"&gt;#9AA7B1&lt;/item&gt;
+    &lt;/style&gt;
+
+&lt;/resources&gt;
