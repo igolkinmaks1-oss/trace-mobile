@@ -11,6 +11,8 @@ jobs:
   build:
     name: Build TRACE debug APK
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: ${{ env.ANDROID_HOME }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,11 +23,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
