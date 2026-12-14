@@ -1,0 +1,28 @@
+name: Cleanup placeholder
+
+on:
+  push:
+    paths:
+      - '.github/workflows/cleanup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Remove placeholder archive and this workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f --ignore-unmatch TRACE-Android-Source.b64 || true
+          git rm -f --ignore-unmatch .github/workflows/cleanup.yml || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove legacy placeholder archive"
+            git push origin HEAD:main
+          fi
